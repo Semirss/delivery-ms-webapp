@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { gpsQuality, moneyAmount, validatedLocation } from '../src/lib/driver-operations.ts';
+import { adminDeliveryPayload } from '../src/lib/admin-delivery.ts';
 
 let db;
 const driver = '11111111-1111-4111-8111-111111111111';
@@ -43,6 +44,27 @@ after(async () => { await db?.close(); });
 beforeEach(async () => {
   await db.exec('TRUNCATE app_notifications,driver_wallet_requests,driver_wallet_ledger,driver_wallets,driver_credentials,deliveries,drivers CASCADE; UPDATE driver_operations_settings SET commission_percent=12;');
   await db.query("INSERT INTO drivers(id,name,phone,password,approval_status,status,current_lat,current_lng,last_location_update,location_accuracy_m) VALUES ($1,'Driver','0912345678','secret123','Approved','Online',9,38,now(),12),($2,'Other','0998765432','otherpass','Approved','Online',9,38,now(),12)",[driver,other]);
+});
+
+test('an admin phone booking can enter the existing driver assignment workflow', async () => {
+  const payload = adminDeliveryPayload({
+    customer_phone: '+251 91 234 5678', pickup_location: 'Bole', dropoff_location: 'Piazza',
+    pickup_lat: 8.99, pickup_lng: 38.78, dropoff_lat: 9.03, dropoff_lng: 38.75,
+    vehicle_category: 'Motor', delivery_fee: 250,
+  });
+  // These fields exist in the base and driver-operations schemas loaded by this suite.
+  // service_type/payment_method are added by the app schema migration separately.
+  const { service_type, payment_method, ...columns } = payload;
+  const entries = Object.entries(columns);
+  const d = await row(`INSERT INTO deliveries(${entries.map(([key]) => key).join(',')}) VALUES (${entries.map((_, index) => `$${index + 1}`).join(',')}) RETURNING *`, entries.map(([, value]) => value));
+  assert.equal(d.status, 'Pending');
+  assert.equal(d.driver_id, null);
+  assert.equal(d.customer_phone, '0912345678');
+  assert.equal(Number(d.pickup_lat), 8.99);
+  const offer = await assign(d.id);
+  assert.equal(offer.status, 'Assigned');
+  assert.equal(offer.driver_id, driver);
+  assert.equal(Number(offer.delivery_fee), 250);
 });
 
 test('top-up approval requires proof and notifies the driver once after review',async () => {

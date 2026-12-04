@@ -12,6 +12,7 @@ import DealsManager from "./DealsManager";
 import FoodMarketplaceManager from "./FoodMarketplaceManager";
 import LocationManager from "./LocationManager";
 import FinanceManager from "./FinanceManager";
+import NewDeliveryForm from "./NewDeliveryForm";
 import { gpsQuality } from '@/lib/driver-operations';
 import {
   BadgePercent,
@@ -835,6 +836,12 @@ export default function AdminDashboard() {
               {/* ── DELIVERIES TAB ──────────────────────────────────────── */}
               {activeTab === 'deliveries' && (
                 <div className="space-y-6">
+                  <NewDeliveryForm onCreated={delivery => {
+                    setDeliveries(previous => [delivery, ...previous.filter(item => item.id !== delivery.id)]);
+                    setDateRange('today');
+                    setFilterStatus('Pending');
+                    void fetchData();
+                  }} />
                   {/* Filters row */}
                   <div className="flex flex-wrap gap-3 items-center justify-between">
                     <div className="flex gap-2 flex-wrap">

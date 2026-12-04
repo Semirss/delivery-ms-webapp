@@ -21,13 +21,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BUSINESS_TELEBIRR_PHONE } from '@/lib/business-contact';
 
-const PRICING_CALC = {
-  Bike: { base: 30, perKm: 30 },
-  Motor: { base: 40, perKm: 40 },
-};
-
-const BICYCLE_MAX_KM = 10;
-const LONG_DISTANCE_PER_KM = 20;
+import { PRICING as PRICING_CALC, BICYCLE_MAX_KM, LONG_DISTANCE_PER_KM, calcPrice, vehicleForDistance } from '@/lib/delivery-pricing';
 
 const CONTACT_PHONE = BUSINESS_TELEBIRR_PHONE;
 const CONTACT_PHONE2 = "+251920202304";
@@ -142,11 +136,9 @@ function PriceCalculator() {
   const [km, setKm] = useState(3);
   const [vehicle, setVehicle] = useState<"Bike" | "Motor">("Motor");
   const bikeDisabled = km > BICYCLE_MAX_KM;
-  const activeVehicle = vehicle === "Bike" && bikeDisabled ? "Motor" : vehicle;
+  const activeVehicle = vehicleForDistance(vehicle, km);
   const { base, perKm } = PRICING_CALC[activeVehicle];
-  const firstLegKm = Math.min(km, BICYCLE_MAX_KM);
-  const extraKm = Math.max(0, km - BICYCLE_MAX_KM);
-  const price = Math.round((base + firstLegKm * perKm + extraKm * LONG_DISTANCE_PER_KM) / 10) * 10;
+  const price = calcPrice(km, activeVehicle);
 
   return (
     <div className="mx-auto mt-14 max-w-xl rounded-[2rem] border border-[#ffe2dc] bg-white/90 p-8 shadow-[0_24px_60px_rgba(242,106,84,0.12)] backdrop-blur-xl">
