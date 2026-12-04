@@ -5,14 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MapPin, CopyCheck, AlertCircle, ArrowRight, Loader2 } from "lucide-react";
 
-// Pricing config
-const PRICING = {
-  Bike:  { base: 30, perKm: 30 },
-  Motor: { base: 40, perKm: 40 },
-};
-
-const BICYCLE_MAX_KM = 10;
-const LONG_DISTANCE_PER_KM = 20;
+import { PRICING, BICYCLE_MAX_KM, LONG_DISTANCE_PER_KM, calcPrice, vehicleForDistance, getRoadDistanceKm as routeDistanceKm } from '@/lib/delivery-pricing';
 
 type AddisLocation = {
   name: string;
@@ -174,30 +167,10 @@ async function getRoadDistanceKm(
 
     if (!pickup || !dropoff) return null;
 
-    // Get road distance from OSRM
-    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${pickup.lng},${pickup.lat};${dropoff.lng},${dropoff.lat}?overview=false`;
-    const osrmRes = await fetch(osrmUrl);
-    const osrmData = await osrmRes.json();
-
-    if (osrmData?.routes?.[0]?.distance) {
-      return osrmData.routes[0].distance / 1000; // meters → km
-    }
-    return null;
+    return await routeDistanceKm(pickup, dropoff);
   } catch {
     return null;
   }
-}
-
-function vehicleForDistance(vehicle: "Bike" | "Motor", km: number | null): "Bike" | "Motor" {
-  return vehicle === "Bike" && km !== null && km > BICYCLE_MAX_KM ? "Motor" : vehicle;
-}
-
-function calcPrice(km: number, vehicle: "Bike" | "Motor"): number {
-  const { base, perKm } = PRICING[vehicle];
-  const firstLegKm = Math.min(km, BICYCLE_MAX_KM);
-  const extraKm = Math.max(0, km - BICYCLE_MAX_KM);
-  const raw = base + firstLegKm * perKm + extraKm * LONG_DISTANCE_PER_KM;
-  return Math.round(raw / 10) * 10; // round to nearest 10
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────

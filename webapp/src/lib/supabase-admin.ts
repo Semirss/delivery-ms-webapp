@@ -22,7 +22,8 @@ export const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
     global: {
         fetch: (url, options) => {
             // Extended timeout (30s) to handle Supabase free tier cold starts
-            return fetch(url, { ...options, signal: AbortSignal.timeout(30000) })
+            const timeout = AbortSignal.timeout(30000)
+            return fetch(url, { ...options, signal: options?.signal ? AbortSignal.any([options.signal, timeout]) : timeout })
         }
     }
 })

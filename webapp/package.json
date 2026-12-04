@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:driver-operations": "node --experimental-strip-types --test tests/driver-operations.test.mjs"
+    "test:driver-operations": "node --experimental-strip-types --test tests/driver-operations.test.mjs",
+    "test:admin-delivery": "node --experimental-strip-types --test tests/admin-delivery.test.mjs tests/delivery-pricing.test.mjs tests/admin-delivery-api.test.mjs",
+    "test:location-suggestions": "node --experimental-strip-types --test tests/location-suggestions.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.98.0",

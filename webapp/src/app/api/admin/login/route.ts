@@ -11,17 +11,24 @@ export async function POST(request: Request) {
         console.error('[admin login] Set JWT_SECRET or DRIVER_SESSION_SECRET to at least 32 characters.');
         return NextResponse.json({ error: 'Admin sign-in is temporarily unavailable. Please contact support.' }, { status: 503 });
     }
-    const supabaseAdmin = await getSupabaseAdmin();
     try {
         const { username, password } = await request.json();
+        if (typeof username !== 'string' || !username.trim() || typeof password !== 'string' || !password) {
+            return NextResponse.json({ error: 'Enter your username and password.' }, { status: 400 });
+        }
+        const supabaseAdmin = await getSupabaseAdmin();
 
         const { data: admin, error } = await supabaseAdmin
             .from('admins')
-            .select('*')
-            .eq('username', username)
-            .single();
+            .select('id,username,password')
+            .eq('username', username.trim())
+            .maybeSingle();
 
-        if (error || !admin) {
+        if (error) {
+            console.error('[admin login] Admin lookup failed:', { code: error.code, message: error.message });
+            return NextResponse.json({ error: 'Cannot connect to the sign-in service. Please try again later or contact support.' }, { status: 503 });
+        }
+        if (!admin) {
             return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
         }
 
@@ -49,7 +56,8 @@ export async function POST(request: Request) {
         response.headers.set('Set-Cookie', cookie);
         return response;
 
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        console.error('[admin login] Sign-in failed:', error instanceof Error ? error.message : 'Unknown error');
+        return NextResponse.json({ error: 'Admin sign-in is temporarily unavailable. Please try again later or contact support.' }, { status: 503 });
     }
 }
